@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 تحدي العباقرة 2.0 | Anwar</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;}
+body{margin:0; background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); color:#fff; text-align:center;}
+.container{padding:20px; max-width:500px; margin:auto;}
+h1{color:#ffd700;font-size:28px;}
+input,select{padding:12px;width:80%;border:none;border-radius:10px;font-size:16px;margin-bottom:10px;text-align:center;}
+button{padding:14px;width:100%;margin:8px 0;border:none;border-radius:12px;font-size:16px;cursor:pointer;transition:0.2s;}
+button:active{transform:scale(0.95);}
+.option{background:#ffffff;color:#000;font-weight:bold;}
+.option:hover{background:#ffd700;}
+.progress{height:8px;background:#444;border-radius:10px;margin:10px 0;overflow:hidden;}
+.progress-bar{height:100%;width:0%;background:#ffd700;transition:0.3s;}
+.result-text{font-size:20px;margin-top:15px;}
+.footer{margin-top:20px;font-size:13px;opacity:0.7;}
+.timer{font-size:18px;margin-top:5px;}
+.level-select{margin-bottom:15px;}
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<div class="container" id="startScreen">
+    <h1>🎮 تحدي العباقرة 2.0</h1>
+    <p>اكتب اسمك واختر المستوى 👑</p>
+    <input type="text" id="playerName" placeholder="اسمك">
+    <select id="level" class="level-select">
+        <option value="easy">سهل</option>
+        <option value="medium">متوسط</option>
+        <option value="hard">صعب</option>
+    </select>
+    <button onclick="startGame()">🚀 ابدأ اللعبة</button>
+    <div class="footer">تصميم المهندس: أنور سمير شمس 👑</div>
+</div>
+
+<!-- شاشة اللعبة -->
+<div class="container" id="gameScreen" style="display:none;">
+    <h2 id="welcome"></h2>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <h3 id="question"></h3>
+    <div id="options"></div>
+    <div class="timer" id="timer"></div>
+    <div id="feedback" class="result-text"></div>
+</div>
+
+<!-- شاشة النهاية -->
+<div class="container" id="endScreen" style="display:none;">
+    <h2 id="finalResult"></h2>
+    <p id="highScore"></p>
+    <button onclick="location.reload()">🔄 إعادة اللعب</button>
+    <div class="footer">تصميم المهندس: أنور سمير شمس 👑</div>
+</div>
+
+<script>
+let questionsEasy = [
+{question:"ما هو أكبر كوكب؟",options:["الأرض","المريخ","المشتري","زحل"],answer:2},
+{question:"من بنى الأهرامات؟",options:["الرومان","الفرس","الفراعنة","اليونان"],answer:2},
+{question:"لغة تصميم صفحات الويب الأساسية؟",options:["Python","HTML","C++","Java"],answer:1},
+{question:"كم عدد لاعبي فريق كرة القدم؟",options:["9","10","11","12"],answer:2}
+];
+
+let questionsMedium = [
+{question:"ما هو الكوكب الأقرب للشمس؟",options:["المشتري","الزهرة","الأرض","المريخ"],answer:1},
+{question:"عاصمة فرنسا؟",options:["باريس","روما","مدريد","برلين"],answer:0},
+{question:"أي لغة تُستخدم لتطوير Android؟",options:["Swift","Java","Python","C#"],answer:1},
+{question:"كم عدد القارات؟",options:["5","6","7","8"],answer:2}
+];
+
+let questionsHard = [
+{question:"ما هو الرقم الذهبي تقريباً؟",options:["1.41","1.62","3.14","2.71"],answer:1},
+{question:"من اخترع نظرية النسبية؟",options:["أينشتاين","نيوتن","تسلا","غاليليو"],answer:0},
+{question:"ما هو العنصر الكيميائي Fe؟",options:["فضة","حديد","ذهب","زنك"],answer:1},
+{question:"كم سنة ضوئية تبعد الشمس عن الأرض؟",options:["8 دقائق ضوئية","1 سنة ضوئية","150 سنة ضوئية","0.5 سنة ضوئية"],answer:0}
+];
+
+let currentQuestion = 0;
+let score = 0;
+let player = "";
+let questions = [];
+let timer;
+let timeLeft;
+
+function startGame(){
+    player = document.getElementById("playerName").value;
+    if(player===""){alert("اكتب اسمك 😉"); return;}
+    let level = document.getElementById("level").value;
+    if(level==="easy"){questions=questionsEasy;}
+    else if(level==="medium"){questions=questionsMedium;}
+    else{questions=questionsHard;}
+    currentQuestion=0; score=0;
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("gameScreen").style.display="block";
+    document.getElementById("welcome").innerText="أهلاً "+player+" 👋 جاهز؟";
+    showQuestion();
+}
+
+function showQuestion(){
+    clearInterval(timer);
+    let q = questions[currentQuestion];
+    document.getElementById("question").innerText=q.question;
+    document.getElementById("feedback").innerText="";
+    let progressPercent = (currentQuestion/questions.length)*100;
+    document.getElementById("progressBar").style.width=progressPercent+"%";
+    let optionsHTML="";
+    q.options.forEach((opt,index)=>{
+        optionsHTML+=`<button class="option" onclick="checkAnswer(${index})">${opt}</button>`;
+    });
+    document.getElementById("options").innerHTML=optionsHTML;
+
+    // إعداد عداد الوقت حسب المستوى
+    let level = document.getElementById("level").value;
+    if(level==="easy"){timeLeft=15;}
+    else if(level==="medium"){timeLeft=10;}
+    else{timeLeft=7;}
+    document.getElementById("timer").innerText="الوقت المتبقي: "+timeLeft+" ثانية";
+
+    timer=setInterval(()=>{
+        timeLeft--;
+        document.getElementById("timer").innerText="الوقت المتبقي: "+timeLeft+" ثانية";
+        if(timeLeft<=0){
+            clearInterval(timer);
+            document.getElementById("feedback").innerText="⏰ انتهى الوقت!";
+            setTimeout(nextQuestion,800);
+        }
+    },1000);
+}
+
+function checkAnswer(index){
+    clearInterval(timer);
+    if(index===questions[currentQuestion].answer){
+        score++;
+        document.getElementById("feedback").innerText="✅ إجابة صحيحة!";
+    }else{
+        document.getElementById("feedback").innerText="❌ إجابة خاطئة!";
+    }
+    setTimeout(nextQuestion,800);
+}
+
+function nextQuestion(){
+    currentQuestion++;
+    if(currentQuestion<questions.length){showQuestion();}
+    else{endGame();}
+}
+
+function endGame(){
+    document.getElementById("gameScreen").style.display="none";
+    document.getElementById("endScreen").style.display="block";
+    document.getElementById("finalResult").innerText=player+" نتيجتك "+score+" من "+questions.length+" 🎉";
+
+    // تخزين النتيجة في LocalStorage
+    let highScore = localStorage.getItem("highScore");
+    if(!highScore || score>highScore){localStorage.setItem("highScore",score); highScore=score;}
+    document.getElementById("highScore").innerText="أعلى نتيجة: "+highScore+" 🌟";
+}
+</script>
+
+</body>
+</html>
